@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Owner dashboard lives at /ceo; its writes go straight from the browser Supabase client and are guarded by RLS with has_role(auth.uid(),'admin'). Why: owner-only CRUD, RLS is the single source of truth.
+- The first account ever created gets the admin role (trigger grant_first_admin). Why: lets the owner claim the CEO account without a coder.
+- Product images are in the private `product-images` bucket (public buckets are blocked); image_url stores a 10-year signed URL. Why: visitors need a stable readable link.
+- Editable website text lives in site_content (key/value); add new editable fields to CONTENT_FIELDS in src/lib/site.ts.

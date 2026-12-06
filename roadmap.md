@@ -1,0 +1,3 @@
+- [ ] Phase 1 of the build plan (intro, full shop, bag, checkout chat, Telegram relay)
+- [ ] Phase 2: booking flow, apartments, about/contact, search
+- [ ] CEO page: inbox for chats, categories, apartments, services list once those exist
