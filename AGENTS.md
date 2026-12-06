@@ -34,3 +34,5 @@ use the editor.
 - The first account ever created gets the admin role (trigger grant_first_admin). Why: lets the owner claim the CEO account without a coder.
 - Product images are in the private `product-images` bucket (public buckets are blocked); image_url stores a 10-year signed URL. Why: visitors need a stable readable link.
 - Editable website text lives in site_content (key/value); add new editable fields to CONTENT_FIELDS in src/lib/site.ts.
+- Public storefront chrome lives in a shared root shell that excludes /ceo; owner controls keep their existing layout so storefront changes cannot disrupt owner workflows.
+- Browser bag and wishlist state is hydrated after mount and saved locally; checkout must revalidate prices and stock on the server before creating an order.

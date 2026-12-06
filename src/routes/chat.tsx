@@ -1,0 +1,4 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { pageHead } from "@/lib/head";
+export const Route = createFileRoute("/chat")({ head: () => pageHead("Speak with the House", "Order enquiries and personal assistance from House of Annyflora."), component: Chat });
+function Chat() { return <section className="mx-auto min-h-[65vh] max-w-2xl px-6 py-20"><p className="editorial-label">A personal touch</p><h1 className="mt-5 text-5xl">Speak with <em className="text-primary">the house.</em></h1><p className="mt-8 leading-7 text-muted-foreground">Our live order conversation is being connected. Your bag is saved on this device; checkout will open once the house is connected.</p></section>; }

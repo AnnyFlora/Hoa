@@ -40,7 +40,8 @@ function CeoPage() {
     queryKey: ["is-ceo", session?.user.id],
     enabled: !!session,
     queryFn: async () => {
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", session!.user.id).eq("role", "admin").maybeSingle();
+      if (!session) return false;
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "admin").maybeSingle();
       return !!data;
     },
   });

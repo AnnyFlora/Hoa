@@ -1,0 +1,8 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { fetchSlots } from "@/lib/site";
+import { pageHead } from "@/lib/head";
+import spa from "@/assets/spa-editorial.jpg.asset.json";
+export const Route = createFileRoute("/services")({ head: () => pageHead("Spa & Salon", "Discover moments of care and available appointments at House of Annyflora."), component: Services });
+function Services() { const { data = [] } = useQuery({ queryKey: ["slots"], queryFn: fetchSlots }); return <><section className="relative isolate flex min-h-[520px] items-end px-6 py-16 md:px-16"><img src={spa.url} alt="Signature spa facial" className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_35%]" /><div className="tile-shade absolute inset-0 -z-10" /><div><p className="editorial-label">Spa & salon</p><h1 className="mt-5 text-5xl md:text-7xl">A moment <em className="text-primary">for you.</em></h1></div></section><section className="mx-auto max-w-5xl px-6 py-16"><h2 className="mb-8 text-4xl">Available appointments</h2>{data.filter((s) => s.is_open && s.spaces > 0).map((s) => <div key={s.id} className="flex flex-wrap items-center justify-between gap-5 border-b border-border py-6"><div><h3 className="text-2xl">{s.service}</h3><p className="mt-2 text-sm text-muted-foreground">{s.slot_date} · {s.start_time.slice(0, 5)}</p></div><Button asChild variant="outline"><Link to="/chat">Enquire</Link></Button></div>)}<p className="mt-8 text-sm text-muted-foreground">Full online appointment booking is opening soon.</p></section></>; }

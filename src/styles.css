@@ -59,6 +59,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
+  --color-scrim: var(--scrim);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -76,6 +77,7 @@
 
 :root {
   --radius: 0.25rem;
+  --scrim: oklch(0.08 0.005 285);
   --background: oklch(0.13 0.005 285);
   --foreground: oklch(0.96 0.005 85);
   --card: oklch(0.17 0.006 285);
@@ -125,3 +127,28 @@
     font-weight: 500;
   }
 }
+
+html { scroll-behavior: smooth; }
+body { margin: 0; letter-spacing: 0; }
+.editorial-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0; color: var(--primary); }
+.store-header { background: color-mix(in oklab, var(--background) 72%, transparent); backdrop-filter: blur(20px); transition: padding 300ms, background 300ms; }
+.hero-shade { background: linear-gradient(90deg, var(--scrim) 0%, color-mix(in oklab, var(--scrim) 68%, transparent) 38%, transparent 75%), linear-gradient(0deg, var(--background), transparent 35%); }
+.tile-shade { background: linear-gradient(0deg, color-mix(in oklab, var(--scrim) 90%, transparent), transparent 65%); }
+.page-enter { animation: page-enter 600ms ease both; }
+.reveal-word { display: inline-block; animation: word-in 900ms ease both; }
+.reveal-word:nth-child(2) { animation-delay: 150ms; }
+.reveal-word:nth-child(3) { animation-delay: 300ms; }
+.reveal-word:nth-child(4) { animation-delay: 450ms; }
+.reveal-word:nth-child(5) { animation-delay: 600ms; }
+.intro-logo { animation: logo-reveal 1.8s ease both; }
+.intro-wordmark { animation: word-in 1s 800ms both; }
+.gold-cursor { position: fixed; z-index: 100; width: 22px; height: 22px; border: 1px solid var(--primary); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); transition: width 150ms, height 150ms; }
+.gold-cursor::after { content: ''; position: absolute; width: 4px; height: 4px; inset: 8px; border-radius: 50%; background: var(--primary); }
+.store-carousel { scrollbar-width: none; }
+.store-carousel::-webkit-scrollbar { display: none; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes word-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes logo-reveal { from { clip-path: circle(0% at 50% 50%); opacity: 0; } to { clip-path: circle(75% at 50% 50%); opacity: 1; } }
+@media (max-width: 767px) { .hero-shade { background: linear-gradient(0deg, var(--background) 0%, color-mix(in oklab, var(--scrim) 55%, transparent) 50%, transparent 100%); } }
+@media (pointer: coarse), (prefers-reduced-motion: reduce) { .gold-cursor { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; } }
