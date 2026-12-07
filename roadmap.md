@@ -1,4 +1,4 @@
-- [ ] Phase 1A: cinematic homepage and shared shell; generate editorial imagery; test desktop/mobile and intro.
+- [x] Phase 1A: cinematic homepage and shared shell; generate editorial imagery; test desktop/mobile and intro.
 - [ ] Phase 1B: full shop, details, filters, wishlist and persistent bag; awaiting exact sub-category list.
 - [ ] Phase 1C: extend CEO controls for catalogue/categories/images/stock and test owner saves.
 - [ ] Phase 1D: checkout conversations and two-way Telegram relay; requires Telegram connection and owner chat.
