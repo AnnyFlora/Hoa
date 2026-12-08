@@ -14,9 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      categories: {
+        Row: {
+          created_at: string
+          department: string
+          id: string
+          name: string
+          parent_id: string | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          department?: string
+          id?: string
+          name: string
+          parent_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          department?: string
+          id?: string
+          name?: string
+          parent_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category: string
+          category_id: string | null
           created_at: string
           description: string
           id: string
@@ -29,6 +66,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category?: string
+          category_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -40,6 +78,7 @@ export type Database = {
         }
         Update: {
           category?: string
+          category_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -49,7 +88,15 @@ export type Database = {
           price_ngn?: number
           published?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       service_slots: {
         Row: {
