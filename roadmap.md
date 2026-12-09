@@ -1,5 +1,5 @@
 - [x] Phase 1A: cinematic homepage and shared shell; generate editorial imagery; test desktop/mobile and intro.
-- [ ] Phase 1B: full shop, details, filters, wishlist and persistent bag; awaiting exact sub-category list.
+- [ ] Phase 1B: seed three illustrated products per supplied leaf category and verify shop filters, details, wishlist and bag.
 - [ ] Phase 1C: extend CEO controls for catalogue/categories/images/stock and test owner saves.
 - [ ] Phase 1D: checkout conversations and two-way Telegram relay; requires Telegram connection and owner chat.
 - [ ] Phase 2: booking flow, apartments, about/contact, search (not part of this request).

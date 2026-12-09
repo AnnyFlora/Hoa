@@ -36,3 +36,4 @@ use the editor.
 - Editable website text lives in site_content (key/value); add new editable fields to CONTENT_FIELDS in src/lib/site.ts.
 - Public storefront chrome lives in a shared root shell that excludes /ceo; owner controls keep their existing layout so storefront changes cannot disrupt owner workflows.
 - Browser bag and wishlist state is hydrated after mount and saved locally; checkout must revalidate prices and stock on the server before creating an order.
+- Catalogue categories use stable IDs and one parent/sub-category level; product category_id references the category while category retains its department for existing storefront filters. Why: renaming categories must not orphan products or change their membership.

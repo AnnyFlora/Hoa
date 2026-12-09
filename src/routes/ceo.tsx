@@ -94,7 +94,7 @@ function SignIn() {
 function Dashboard() {
   return (
     <Tabs defaultValue="products">
-      <TabsList>
+      <TabsList className="h-auto flex-wrap">
         <TabsTrigger value="products">Products</TabsTrigger>
         <TabsTrigger value="categories">Categories</TabsTrigger>
         <TabsTrigger value="slots">Booking slots</TabsTrigger>
@@ -164,7 +164,7 @@ function ProductsPanel() {
           {form.id && <Button type="button" variant="outline" onClick={() => setForm(emptyProduct)}>Cancel</Button>}
         </div>
       </form>
-      <div className="min-w-0"><Input aria-label="Search your products" placeholder="Search your products" value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-3" /><p className="mb-2 text-xs text-muted-foreground">Tap the price or stock to change it quickly.</p>
+      <div className="min-w-0"><Input aria-label="Search your products" placeholder="Search your products" value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-3" />
       <ul className="divide-y divide-border">
         {data.filter((p) => (p.name + categoryLabel(p.category_id, cats)).toLowerCase().includes(filter.toLowerCase())).map((p) => (
           <li key={p.id} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-4 py-3">

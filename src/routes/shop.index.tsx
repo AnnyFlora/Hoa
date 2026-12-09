@@ -45,12 +45,12 @@ function Shop() {
         </div>
       </div>
       {tops.length > 0 && <div className="mt-5 flex flex-wrap gap-2" aria-label="Categories">
-        <button className={chip(!cat)} onClick={() => navigate({ search: { category: dept } })}>All {dept}</button>
-        {tops.map((c) => <button key={c.id} className={chip(top?.id === c.id)} onClick={() => navigate({ search: { cat: c.id } })}>{c.name}</button>)}
+        <Button variant="ghost" className={chip(!cat)} onClick={() => navigate({ search: dept ? { category: dept } : {} })}>All {dept}</Button>
+        {tops.map((c) => <Button variant="ghost" key={c.id} className={chip(top?.id === c.id)} onClick={() => navigate({ search: { cat: c.id } })}>{c.name}</Button>)}
       </div>}
       {subs.length > 0 && top && <div className="mt-3 flex flex-wrap gap-2" aria-label="Sub-categories">
-        <button className={chip(cat === top.id)} onClick={() => navigate({ search: { cat: top.id } })}>All {top.name}</button>
-        {subs.map((c) => <button key={c.id} className={chip(cat === c.id)} onClick={() => navigate({ search: { cat: c.id } })}>{c.name}</button>)}
+        <Button variant="ghost" className={chip(cat === top.id)} onClick={() => navigate({ search: { cat: top.id } })}>All {top.name}</Button>
+        {subs.map((c) => <Button variant="ghost" key={c.id} className={chip(cat === c.id)} onClick={() => navigate({ search: { cat: c.id } })}>{c.name}</Button>)}
       </div>}
       <p className="mb-6 mt-8 text-xs text-muted-foreground">{products.length} pieces</p>
       {isLoading && <p>Opening the collection…</p>}
