@@ -50,6 +50,85 @@ export type Database = {
           },
         ]
       }
+      conversations: {
+        Row: {
+          created_at: string
+          customer_name: string
+          email: string | null
+          id: string
+          items: NonNullable<Json>
+          phone: string
+          ref: string
+          token_hash: string
+          topic: string
+          total_ngn: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name: string
+          email?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          phone: string
+          ref: string
+          token_hash: string
+          topic: string
+          total_ngn?: number
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          email?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          phone?: string
+          ref?: string
+          token_hash?: string
+          topic?: string
+          total_ngn?: number
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender: string
+          telegram_message_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender?: string
+          telegram_message_id?: number | null
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender?: string
+          telegram_message_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category: string
@@ -148,6 +227,28 @@ export type Database = {
           key?: string
           updated_at?: string
           value?: string
+        }
+        Relationships: []
+      }
+      telegram_settings: {
+        Row: {
+          id: number
+          link_code: string | null
+          owner_chat_id: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          link_code?: string | null
+          owner_chat_id?: number | null
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          link_code?: string | null
+          owner_chat_id?: number | null
+          updated_at?: string
         }
         Relationships: []
       }
