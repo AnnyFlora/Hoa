@@ -29,6 +29,13 @@
       "when": 1796689116192,
       "tag": "0003_shop_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796957214423,
+      "tag": "0004_site_content_public_flag",
+      "breakpoints": true
     }
   ]
 }
