@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { categoryLabel, fetchCategories, naira, type Product } from "@/lib/site";
 import { useStore } from "@/lib/store-state";
-import hero from "@/assets/house-editorial.jpg.asset.json";
+const hero = { url: "/images/house-editorial.jpg" };
 
 export function ProductCard({ product }: { product: Product }) {
   const store = useStore();

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/head";
-import apartment from "@/assets/apartment-editorial.jpg.asset.json";
+const apartment = { url: "/images/apartment-editorial.jpg" };
 export const Route = createFileRoute("/apartments")({ head: () => pageHead("Apartments", "A first look at elegant stays at House of Annyflora."), component: Apartments });
 function Apartments() { return <><section className="relative isolate flex min-h-[600px] items-end px-6 py-16 md:px-16"><img src={apartment.url} alt="Editorial preview of an elegant apartment" className="absolute inset-0 -z-20 h-full w-full object-cover" /><div className="tile-shade absolute inset-0 -z-10" /><div><p className="editorial-label">The apartment collection · Coming soon</p><h1 className="mt-5 text-5xl md:text-7xl">Stay a little <em className="text-primary">longer.</em></h1><Button asChild className="mt-7"><Link to="/chat">Enquire about a stay</Link></Button></div></section><section className="mx-auto max-w-3xl px-6 py-16 text-center"><h2 className="text-4xl">A quieter kind of luxury.</h2><p className="mt-6 leading-7 text-muted-foreground">Our stay collection is being prepared. Speak with the house for current availability.</p></section></>; }

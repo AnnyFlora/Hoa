@@ -8,7 +8,7 @@ import { ProductCard } from "@/components/product-card";
 import { categoryLabel, fetchCategories, fetchProducts, naira } from "@/lib/site";
 import { pageHead } from "@/lib/head";
 import { useStore } from "@/lib/store-state";
-import hero from "@/assets/house-editorial.jpg.asset.json";
+const hero = { url: "/images/house-editorial.jpg" };
 
 export const Route = createFileRoute("/shop/$productId")({ head: () => pageHead("A Piece from the Edit", "Discover your next favourite from the House of Annyflora fashion and beauty collection."), component: ProductPage });
 function ProductPage() {

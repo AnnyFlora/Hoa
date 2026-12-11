@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store-state";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCategories, naira } from "@/lib/site";
-import logo from "@/assets/annyflora-logo.png.asset.json";
-import spa from "@/assets/spa-editorial.jpg.asset.json";
+const logo = { url: "/images/annyflora-logo.png" };
+const spa = { url: "/images/spa-editorial.jpg" };
 
 export function StorefrontShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });

@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/product-card";
 import { fetchContent, fetchProducts } from "@/lib/site";
 import { pageHead } from "@/lib/head";
-import hero from "@/assets/house-editorial.jpg.asset.json";
-import spa from "@/assets/spa-editorial.jpg.asset.json";
-import apartment from "@/assets/apartment-editorial.jpg.asset.json";
+const hero = { url: "/images/house-editorial.jpg" };
+const spa = { url: "/images/spa-editorial.jpg" };
+const apartment = { url: "/images/apartment-editorial.jpg" };
 
 export const Route = createFileRoute("/")({ head: () => pageHead("Fashion, Beauty & Wellbeing", "Discover thoughtfully curated fashion, beauty, spa, salon and elegant stays at House of Annyflora."), component: Index });
 function Index() {
