@@ -10,7 +10,7 @@ import {
   createCheckoutOrder,
   getConversationHistory,
   sendCustomerMessage,
-} from "@/server/chat.functions";
+} from "@/lib/chat.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/chat")({
@@ -54,18 +54,21 @@ function ChatPage() {
     }
   }, []);
 
-  const loadHistory = async (convId: string, token: string) => {
+  const loadHistory = async (convId: string, token: string, silent = false) => {
     try {
-      setLoadingConv(true);
+      if (!silent) setLoadingConv(true);
       const res = await getConversationHistory({ data: { conversationId: convId, sessionToken: token } });
       setConversation(res.conversation);
       setMessages(res.messages);
     } catch (e) {
       console.error(e);
-      localStorage.removeItem("annyflora_active_conv");
-      setActiveConvId(null);
+      // Only forget the chat on the first load; a brief network blip while polling must not kick the customer out.
+      if (!silent) {
+        localStorage.removeItem("annyflora_active_conv");
+        setActiveConvId(null);
+      }
     } finally {
-      setLoadingConv(false);
+      if (!silent) setLoadingConv(false);
     }
   };
 
@@ -78,11 +81,12 @@ function ChatPage() {
   useEffect(() => {
     if (!conversation?.topic) return;
 
-    const channel = supabase.channel(`realtime_${conversation.topic}`);
+    // The channel name must match the topic the database sends to (no prefix).
+    const channel = supabase.channel(conversation.topic);
     channel
       .on("broadcast", { event: "changed" }, () => {
         if (activeConvId && sessionToken) {
-          loadHistory(activeConvId, sessionToken);
+          loadHistory(activeConvId, sessionToken, true);
         }
       })
       .subscribe();
@@ -91,6 +95,15 @@ function ChatPage() {
       supabase.removeChannel(channel);
     };
   }, [conversation?.topic, activeConvId, sessionToken]);
+
+  // Safety net: also check for new replies every few seconds while the chat is open.
+  useEffect(() => {
+    if (!activeConvId || !sessionToken) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadHistory(activeConvId, sessionToken, true);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [activeConvId, sessionToken]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -148,7 +161,7 @@ function ChatPage() {
           body,
         },
       });
-      await loadHistory(activeConvId, sessionToken);
+      await loadHistory(activeConvId, sessionToken, true);
     } catch (err) {
       console.error(err);
     } finally {
