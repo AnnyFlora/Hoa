@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProductCard } from "@/components/product-card";
@@ -25,9 +25,11 @@ function Shop() {
   const { data: cats = [] } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
+  const [limit, setLimit] = useState(12);
   const selected = cats.find((c) => c.id === cat);
   const top = selected?.parent_id ? cats.find((c) => c.id === selected.parent_id) : selected;
   const dept = top?.department ?? category;
+  useEffect(() => setLimit(12), [dept, cat, query, sort]);
   const tops = cats.filter((c) => !c.parent_id && c.department === dept);
   const subs = top ? cats.filter((c) => c.parent_id === top.id) : [];
   const products = data
@@ -56,7 +58,8 @@ function Shop() {
       <p className="mb-6 mt-8 text-xs text-muted-foreground">{products.length} pieces</p>
       {isLoading && <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3" aria-label="Opening the collection">{[1, 2, 3, 4, 5, 6].map((n) => <ProductSkeleton key={n} />)}</div>}
       {error && <p role="alert">The collection could not load. Please refresh.</p>}
-      <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3">{products.slice(0, limit).map((p) => <ProductCard key={p.id} product={p} />)}</div>
+      {products.length > limit && <div className="mt-12 text-center"><Button variant="outline" size="lg" className="press rounded-none" onClick={() => setLimit(limit + 12)}>Show more pieces ({products.length - limit} more)</Button></div>}
       {!isLoading && products.length === 0 && <p className="py-20 text-center text-muted-foreground">No pieces match your selection.</p>}
     </section>
   );
