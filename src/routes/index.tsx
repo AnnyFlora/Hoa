@@ -118,7 +118,7 @@ function Index() {
               ? [1, 2, 3].map((n) => (
                   <div key={n} className="w-[75%] shrink-0 snap-start sm:w-[44%] lg:w-[31.8%]"><ProductSkeleton /></div>
                 ))
-              : products.filter((p) => p.published).map((product) => (
+              : products.filter((p) => p.published).slice(0, 8).map((product) => (
                   <div key={product.id} className="w-[75%] shrink-0 snap-start sm:w-[44%] lg:w-[31.8%]"><ProductCard product={product} /></div>
                 ))}
           </div>
