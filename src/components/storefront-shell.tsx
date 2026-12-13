@@ -1,15 +1,24 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, Heart, Menu, MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, Heart, House, Menu, MessageCircle, Minus, Plus, ShoppingBag, Sparkles, Store, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store-state";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCategories, naira } from "@/lib/site";
+import { GooFilter, ParticleLogo } from "@/components/effects";
 
 const logo = { url: "/images/annyflora-logo.png" };
 const spa = { url: "/images/spa-editorial.jpg" };
+
+const MENU: { to: string; label: string }[] = [
+  { to: "/shop", label: "Shop" },
+  { to: "/services", label: "Book a Service" },
+  { to: "/apartments", label: "Apartments" },
+  { to: "/wishlist", label: "Wishlist" },
+  { to: "/chat", label: "Chat with us" },
+];
 
 export function StorefrontShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -26,7 +35,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
       sessionStorage.setItem("annyflora-intro", "seen");
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setIntro(true);
     }
-    const timer = setTimeout(() => setIntro(false), 2800);
+    const timer = setTimeout(() => setIntro(false), 3700);
     return () => clearTimeout(timer);
   }, [path]);
 
@@ -52,13 +61,24 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
     setMobile(false);
   }, [path]);
 
+  // Keep the page still while the full-screen menu is open.
+  useEffect(() => {
+    document.body.style.overflow = mobile ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobile]);
+
   if (path === "/ceo") return children;
 
   const count = store.bag.reduce((n, x) => n + x.quantity, 0);
   const subtotal = store.bag.reduce((n, x) => n + x.product.price_ngn * x.quantity, 0);
+  const onProductPage = /^\/shop\/[^/]+\/?$/.test(path);
+  const showBar = path !== "/chat" && !onProductPage;
 
   return (
     <>
+      <GooFilter />
       <div ref={cursor} className="gold-cursor hidden lg:block" aria-hidden="true" />
       {intro && (
         <div
@@ -67,14 +87,9 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
           aria-modal="true"
           aria-label="House of Annyflora introduction"
         >
-          <img className="intro-logo h-40 w-40 object-contain" src={logo.url} alt="" />
-          <p className="intro-wordmark mt-6 font-display text-3xl">House of Annyflora</p>
-          <Button
-            autoFocus
-            variant="ghost"
-            className="absolute bottom-12 text-xs text-primary"
-            onClick={() => setIntro(false)}
-          >
+          <ParticleLogo src={logo.url} size={176} />
+          <p className="intro-wordmark-late mt-6 font-display text-3xl">House of Annyflora</p>
+          <Button autoFocus variant="ghost" className="absolute bottom-12 text-xs text-primary" onClick={() => setIntro(false)}>
             Skip intro <ArrowRight />
           </Button>
         </div>
@@ -111,20 +126,23 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
             >
               <ShoppingBag />
               {count > 0 && (
-                <span key={count} className="absolute -right-1 -top-1 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground animate-in zoom-in">
+                <span key={count} className="pop absolute -right-1 -top-1 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">
                   {count}
                 </span>
               )}
             </Button>
-            <Button size="icon" variant="ghost" aria-label="Open menu" className="lg:hidden" onClick={() => setMobile(true)}>
-              <Menu />
+            <Button size="icon" variant="ghost" aria-label={mobile ? "Close menu" : "Open menu"} className="lg:hidden" onClick={() => setMobile(!mobile)}>
+              <span className="relative block h-5 w-5">
+                <Menu className={`absolute inset-0 h-5 w-5 transition-all duration-300 ${mobile ? "rotate-90 scale-50 opacity-0" : ""}`} />
+                <X className={`absolute inset-0 h-5 w-5 transition-all duration-300 ${mobile ? "" : "-rotate-90 scale-50 opacity-0"}`} />
+              </span>
             </Button>
           </div>
         </div>
 
         {menu && (
           <div
-            className="absolute left-0 right-0 top-full max-h-[80vh] overflow-y-auto border-b border-border bg-background p-10 shadow-xl"
+            className="menu-morph absolute left-0 right-0 top-full max-h-[80vh] overflow-y-auto border-b border-border bg-background p-10 shadow-xl"
             onMouseLeave={() => setMenu(null)}
           >
             {menu === "shop" ? (
@@ -147,11 +165,25 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
         )}
       </header>
 
+      {/* Full-screen phone menu: the links arrive one after another */}
+      {mobile && (
+        <div className="menu-overlay fixed inset-0 z-30 flex flex-col bg-background px-8 pb-10 pt-28 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <nav className="flex flex-1 flex-col justify-center gap-6 font-display text-4xl">
+            {MENU.map((m, i) => (
+              <Link key={m.to} to={m.to} className="menu-link press" style={{ "--i": i } as CSSProperties} onClick={() => setMobile(false)}>
+                {m.label}
+              </Link>
+            ))}
+          </nav>
+          <p className="text-xs text-muted-foreground">Style. Skin. Hair. One house.</p>
+        </div>
+      )}
+
       <main key={path} className="page-enter">{children}</main>
 
-      {/* Floating Bottom Bag Button (shows whenever bag has items) */}
+      {/* Desktop only: floating bag shortcut */}
       {count > 0 && path !== "/chat" && (
-        <div className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed bottom-6 left-1/2 z-40 hidden -translate-x-1/2 animate-in fade-in slide-in-from-bottom-4 duration-300 lg:block">
           <Button
             onClick={() => store.setBagOpen(true)}
             className="flex items-center gap-3 rounded-full border border-primary/40 bg-background/95 px-6 py-6 text-foreground shadow-2xl backdrop-blur-md hover:bg-background"
@@ -163,7 +195,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
               </span>
             </div>
             <span className="font-display text-base">View Bag</span>
-            <span className="text-xs text-primary font-medium">({naira(subtotal)})</span>
+            <span className="text-xs font-medium text-primary">({naira(subtotal)})</span>
             <ArrowRight className="h-4 w-4 text-muted-foreground" />
           </Button>
         </div>
@@ -187,7 +219,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
             <div className="space-y-3">
               <p className="editorial-label">Your house</p>
               <Link className="block" to="/wishlist">Wishlist</Link>
-              <Link className="block" to="/ceo">CEO</Link>
+              <Link className="block" to="/chat">Chat with us</Link>
             </div>
           </div>
           <div>
@@ -202,10 +234,37 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
 
+      {showBar && <div className="h-16 lg:hidden" aria-hidden="true" />}
+
       {count === 0 && (
-        <Button asChild className="fixed bottom-5 right-5 z-40 h-12 rounded-full px-5 shadow-lg">
-          <Link to="/chat"><MessageCircle /> Chat with us</Link>
-        </Button>
+        <div className="fixed bottom-5 right-5 z-40 hidden lg:block">
+          <Button asChild className="h-12 rounded-full px-5 shadow-lg">
+            <Link to="/chat"><MessageCircle /> Chat with us</Link>
+          </Button>
+        </div>
+      )}
+
+      {/* Phone bottom bar, within thumb reach */}
+      {showBar && (
+        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-xl lg:hidden" aria-label="Quick navigation">
+          <div className="grid grid-cols-5">
+            <Link to="/" className={`bar-item ${path === "/" ? "is-active" : ""}`}><House className="h-5 w-5" />Home</Link>
+            <Link to="/shop" className={`bar-item ${path.startsWith("/shop") ? "is-active" : ""}`}><Store className="h-5 w-5" />Shop</Link>
+            <Link to="/services" className={`bar-item ${path.startsWith("/services") ? "is-active" : ""}`}><Sparkles className="h-5 w-5" />Book</Link>
+            <button type="button" className="bar-item" onClick={() => store.setBagOpen(true)} aria-label={`Open bag, ${count} items`}>
+              <span className="relative">
+                <ShoppingBag className="h-5 w-5" />
+                {count > 0 && (
+                  <span key={count} className="pop absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                    {count}
+                  </span>
+                )}
+              </span>
+              Bag
+            </button>
+            <Link to="/chat" className="bar-item"><MessageCircle className="h-5 w-5" />Chat</Link>
+          </div>
+        </nav>
       )}
 
       {/* Bag Drawer */}
@@ -237,7 +296,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
                       <Button variant="outline" size="icon" aria-label={`Decrease ${x.product.name}`} onClick={() => store.update(i, x.quantity - 1)}>
                         <Minus />
                       </Button>
-                      <span className="min-w-5 text-center">{x.quantity}</span>
+                      <span key={x.quantity} className="pop min-w-5 text-center">{x.quantity}</span>
                       <Button variant="outline" size="icon" aria-label={`Increase ${x.product.name}`} disabled={x.quantity >= 99} onClick={() => store.update(i, x.quantity + 1)}>
                         <Plus />
                       </Button>
@@ -255,29 +314,15 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
             <div className="border-t border-border pt-5">
               <div className="mb-5 flex justify-between">
                 <span>Subtotal</span>
-                <span className="text-primary">{naira(subtotal)}</span>
+                <span key={subtotal} className="pop text-primary">{naira(subtotal)}</span>
               </div>
-              <Button asChild className="w-full h-12 text-base" onClick={() => store.setBagOpen(false)}>
+              <Button asChild className="h-12 w-full text-base" onClick={() => store.setBagOpen(false)}>
                 <Link to="/chat">
                   Proceed to Checkout Chat <ArrowRight className="ml-2" />
                 </Link>
               </Button>
             </div>
           )}
-        </SheetContent>
-      </Sheet>
-
-      <Sheet open={mobile} onOpenChange={setMobile}>
-        <SheetContent className="w-full sm:max-w-sm">
-          <SheetTitle className="font-display text-3xl">The House</SheetTitle>
-          <SheetDescription>House of Annyflora</SheetDescription>
-          <nav className="mt-10 flex flex-col gap-7 font-display text-3xl">
-            <Link to="/shop">Shop</Link>
-            <Link to="/services">Book a Service</Link>
-            <Link to="/apartments">Apartments</Link>
-            <Link to="/wishlist">Wishlist</Link>
-            <Link to="/ceo">CEO</Link>
-          </nav>
         </SheetContent>
       </Sheet>
     </>
