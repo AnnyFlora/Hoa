@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import type { Product } from "./site";
 
 export type BagItem = { product: Product; quantity: number; size: string; colour: string };
@@ -38,6 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   function add(product: Product, quantity = 1, size = "", colour = "") {
     if (!product.in_stock) return;
+    toast("Added to your bag", { description: product.name, duration: 1800, position: "top-center" });
     setBag((prev) => {
       const existing = prev.findIndex(
         (x) => x.product.id === product.id && x.size === size && x.colour === colour
