@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProductCard } from "@/components/product-card";
+import { ProductSkeleton } from "@/components/effects";
 import { fetchCategories, fetchProducts, inCategory } from "@/lib/site";
 import { pageHead } from "@/lib/head";
 
@@ -53,7 +54,7 @@ function Shop() {
         {subs.map((c) => <Button variant="ghost" key={c.id} className={chip(cat === c.id)} onClick={() => navigate({ search: { cat: c.id } })}>{c.name}</Button>)}
       </div>}
       <p className="mb-6 mt-8 text-xs text-muted-foreground">{products.length} pieces</p>
-      {isLoading && <p>Opening the collection…</p>}
+      {isLoading && <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3" aria-label="Opening the collection">{[1, 2, 3, 4, 5, 6].map((n) => <ProductSkeleton key={n} />)}</div>}
       {error && <p role="alert">The collection could not load. Please refresh.</p>}
       <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
       {!isLoading && products.length === 0 && <p className="py-20 text-center text-muted-foreground">No pieces match your selection.</p>}
