@@ -44,7 +44,7 @@ const selectClass = "h-9 w-full rounded-md border border-input bg-background px-
 const db = supabase as any;
 
 /** Phone photos are huge. Shrink them before upload so the shop stays fast for shoppers. */
-async function compressImage(file: File, max = 1400, quality = 0.82): Promise<Blob> {
+async function compressImage(file: File, max = 1000, quality = 0.8): Promise<Blob> {
   try {
     const url = URL.createObjectURL(file);
     const img = new Image();
