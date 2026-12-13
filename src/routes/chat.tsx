@@ -203,7 +203,7 @@ function ChatPage() {
     return (
       <section
         className="mx-auto flex max-w-3xl flex-col px-4 pb-3 pt-3 md:px-8 md:pt-6"
-        style={{ height: viewH ? `${viewH - 84}px` : "calc(100dvh - 84px)" }}
+        style={{ height: viewH ? `${viewH - 128}px` : "calc(100dvh - 128px)" }}
       >
         {burst && <GoldBurst onDone={() => setBurst(false)} />}
         <div className="flex items-center justify-between border-b border-border pb-4">
