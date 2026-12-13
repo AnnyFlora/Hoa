@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, Heart, House, Menu, MessageCircle, Minus, Plus, ShoppingBag, Sparkles, Store, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Heart, House, Menu, MessageCircle, Minus, Plus, ShoppingBag, Sparkles, Store, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -176,6 +176,14 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <p className="text-xs text-muted-foreground">Style. Skin. Hair. One house.</p>
+        </div>
+      )}
+
+      {path !== "/" && (
+        <div className="mx-auto flex h-11 max-w-[1440px] items-center px-5 md:px-10">
+          <Link to="/" className="press inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-muted-foreground hover:text-primary">
+            <ArrowLeft className="h-4 w-4" /> Back to home
+          </Link>
         </div>
       )}
 
