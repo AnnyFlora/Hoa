@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/components/effects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,6 +42,30 @@ const selectClass = "h-9 w-full rounded-md border border-input bg-background px-
 
 // Tables and functions added after the generated types, so they are called loosely.
 const db = supabase as any;
+
+/** Phone photos are huge. Shrink them before upload so the shop stays fast for shoppers. */
+async function compressImage(file: File, max = 1400, quality = 0.82): Promise<Blob> {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    return file;
+  }
+}
 
 /* ───────────────────────────── page + sign-in ───────────────────────────── */
 
@@ -115,6 +140,7 @@ function SignIn() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -142,6 +168,8 @@ function SignIn() {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
     } catch (err) {
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(false);
@@ -150,7 +178,7 @@ function SignIn() {
 
   const title = mode === "in" ? "Welcome back" : mode === "up" ? "Create the CEO account" : "Reset password";
   return (
-    <form onSubmit={submit} className={cn(card, "space-y-5 p-8")}>
+    <form onSubmit={submit} className={cn(card, "space-y-5 p-8", shake && "shake")}>
       <h1 className="text-3xl">{title}</h1>
       <div className="space-y-2">
         <Label htmlFor="who">{mode === "up" ? "Email" : "Username or email"}</Label>
@@ -335,7 +363,7 @@ function Overview({ username, profileLoaded, onGo }: { username: string | null; 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className={cn(card, "p-5")}>
-            <p className="font-display text-5xl leading-none text-primary">{s.value}</p>
+            <p className="font-display text-5xl leading-none text-primary"><CountUp value={s.value} /></p>
             <p className="mt-3 text-xs text-muted-foreground">{s.label}</p>
           </div>
         ))}
@@ -387,8 +415,10 @@ function ProductsPanel() {
     try {
       let image_url = form.image_url;
       if (file) {
-        const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-        const up = await supabase.storage.from("product-images").upload(path, file);
+        const small = await compressImage(file);
+        const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9]/g, "_");
+        const path = `${Date.now()}-${base}.${small === file ? (file.name.split(".").pop() || "jpg") : "jpg"}`;
+        const up = await supabase.storage.from("product-images").upload(path, small, { contentType: small.type || file.type });
         if (up.error) throw up.error;
         const signed = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
         if (signed.error) throw signed.error;
