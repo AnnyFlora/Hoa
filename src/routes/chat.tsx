@@ -12,6 +12,7 @@ import {
   sendCustomerMessage,
 } from "@/lib/chat.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { GoldBurst, haptic } from "@/components/effects";
 
 export const Route = createFileRoute("/chat")({
   head: () =>
@@ -37,8 +38,26 @@ function ChatPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [burst, setBurst] = useState(false);
+  const [ghost, setGhost] = useState("");
+  const [viewH, setViewH] = useState<number | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // On phones the keyboard shrinks the visible area; keep the message box above it.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const update = () => setViewH(vv ? vv.height : window.innerHeight);
+    update();
+    vv?.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   useEffect(() => {
     let tok = localStorage.getItem("annyflora_chat_token");
@@ -111,7 +130,14 @@ function ChatPage() {
 
   const handleStartOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone || store.bag.length === 0 || !sessionToken) return;
+    if (store.bag.length === 0 || !sessionToken) return;
+    if (!name.trim() || phone.replace(/\D/g, "").length < 6) {
+      setTried(true);
+      setShake(true);
+      haptic(40);
+      setTimeout(() => setShake(false), 500);
+      return;
+    }
 
     try {
       setSubmittingOrder(true);
@@ -135,6 +161,8 @@ function ChatPage() {
       });
 
       store.clearBag();
+      setBurst(true);
+      haptic(25);
       localStorage.setItem("annyflora_active_conv", conv.id);
       setActiveConvId(conv.id);
     } catch (err) {
@@ -151,6 +179,8 @@ function ChatPage() {
 
     const body = textInput.trim();
     setTextInput("");
+    setGhost(body);
+    setTimeout(() => setGhost(""), 650);
     setSending(true);
 
     try {
@@ -171,7 +201,11 @@ function ChatPage() {
 
   if (activeConvId) {
     return (
-      <section className="mx-auto flex min-h-[80vh] max-w-3xl flex-col px-4 py-10 md:px-8">
+      <section
+        className="mx-auto flex max-w-3xl flex-col px-4 pb-3 pt-3 md:px-8 md:pt-6"
+        style={{ height: viewH ? `${viewH - 84}px` : "calc(100dvh - 84px)" }}
+      >
+        {burst && <GoldBurst onDone={() => setBurst(false)} />}
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div>
             <p className="editorial-label">Direct Concierge</p>
@@ -191,7 +225,7 @@ function ChatPage() {
           </Button>
         </div>
 
-        <div className="my-4 flex-1 space-y-4 overflow-y-auto rounded-lg border border-border/40 bg-card/20 p-4 md:p-6">
+        <div className="my-3 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain rounded-lg border border-border/40 bg-card/20 p-4 md:p-6">
           {loadingConv && messages.length === 0 ? (
             <div className="flex justify-center py-10">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -212,7 +246,7 @@ function ChatPage() {
               return (
                 <div
                   key={m.id}
-                  className={`flex flex-col ${isCustomer ? "items-end" : "items-start"}`}
+                  className={`msg-in flex flex-col ${isCustomer ? "items-end" : "items-start"}`}
                 >
                   <span className="mb-1 text-[11px] text-muted-foreground">
                     {isCustomer ? "You" : "House of Annyflora"}
@@ -238,13 +272,17 @@ function ChatPage() {
         </div>
 
         <form onSubmit={handleSend} className="flex gap-2 border-t border-border pt-3">
-          <Input
-            value={textInput}
-            onChange={(e) => setTextInput(e.target.value)}
-            placeholder="Type your message to the House..."
-            className="h-12 bg-background"
-            disabled={sending}
-          />
+          <div className="relative flex-1">
+            <Input
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              placeholder="Type your message to the House..."
+              className="h-12 bg-background"
+              enterKeyHint="send"
+              autoComplete="off"
+            />
+            {ghost && <span className="dissolve" aria-hidden="true">{ghost}</span>}
+          </div>
           <Button type="submit" size="icon" className="h-12 w-12 shrink-0" disabled={sending || !textInput.trim()}>
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
@@ -303,7 +341,7 @@ function ChatPage() {
             </div>
           </div>
 
-          <form onSubmit={handleStartOrder} className="space-y-4">
+          <form onSubmit={handleStartOrder} noValidate className={`space-y-4 ${shake ? "shake" : ""}`}>
             <div>
               <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">Full Name</label>
               <Input
@@ -312,7 +350,9 @@ function ChatPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-12 bg-background"
+                autoComplete="name"
               />
+              {tried && !name.trim() && <p className="mt-1 text-xs text-destructive">Please tell us your name.</p>}
             </div>
             <div>
               <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">Phone / WhatsApp Number</label>
@@ -323,7 +363,9 @@ function ChatPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="h-12 bg-background"
+                autoComplete="tel"
               />
+              {tried && phone.replace(/\D/g, "").length < 6 && <p className="mt-1 text-xs text-destructive">Please add a phone or WhatsApp number we can reach.</p>}
             </div>
             <div>
               <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">Email Address (Optional)</label>
