@@ -1,48 +1,50 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { pageHead } from "@/lib/head";
-import { useStore } from "@/lib/store-state";
-import { naira } from "@/lib/site";
+import { CheckCheck, Loader2, MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, ArrowRight, CheckCheck, Loader2, Send, ShoppingBag } from "lucide-react";
-import {
-  createCheckoutOrder,
-  getConversationHistory,
-  sendCustomerMessage,
-} from "@/lib/chat.functions";
+import { Label } from "@/components/ui/label";
+import { haptic } from "@/components/effects";
+import { pageHead } from "@/lib/head";
+import { compressImage } from "@/lib/image";
+import { getSessionToken } from "@/lib/session";
+import { getConversationHistory, sendCustomerMessage, startSupportChat } from "@/lib/chat.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { GoldBurst, haptic } from "@/components/effects";
 
 export const Route = createFileRoute("/chat")({
-  head: () =>
-    pageHead(
-      "Concierge & Order Consultation | House of Annyflora",
-      "Speak directly with the House of Annyflora concierge regarding your curated order."
-    ),
+  validateSearch: (s: Record<string, unknown>) => ({ order: typeof s.order === "string" ? s.order : undefined }),
+  head: () => pageHead("Chat with us | House of Annyflora", "Reach the House of Annyflora team about an order, a payment or anything else."),
   component: ChatPage,
 });
 
+const photoUrl = (path: string) => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/chat-attachments/${path}`;
+
 function ChatPage() {
-  const store = useStore();
-  const [sessionToken, setSessionToken] = useState<string>("");
+  const search = Route.useSearch();
+  const [sessionToken, setSessionToken] = useState("");
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [conversation, setConversation] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [textInput, setTextInput] = useState("");
   const [sending, setSending] = useState(false);
   const [loadingConv, setLoadingConv] = useState(false);
-
-  // Form fields
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [submittingOrder, setSubmittingOrder] = useState(false);
-  const [tried, setTried] = useState(false);
-  const [shake, setShake] = useState(false);
-  const [burst, setBurst] = useState(false);
   const [ghost, setGhost] = useState("");
   const [viewH, setViewH] = useState<number | null>(null);
+  const [sendError, setSendError] = useState("");
+
+  // Photo to attach
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Start form
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [orderRef, setOrderRef] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [startError, setStartError] = useState("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -60,18 +62,24 @@ function ChatPage() {
   }, []);
 
   useEffect(() => {
-    let tok = localStorage.getItem("annyflora_chat_token");
-    if (!tok) {
-      tok = crypto.randomUUID().replace(/-/g, "");
-      localStorage.setItem("annyflora_chat_token", tok);
-    }
-    setSessionToken(tok);
-
+    setSessionToken(getSessionToken());
     const savedConv = localStorage.getItem("annyflora_active_conv");
-    if (savedConv) {
-      setActiveConvId(savedConv);
-    }
+    if (savedConv) setActiveConvId(savedConv);
   }, []);
+
+  useEffect(() => {
+    if (search.order) setOrderRef(search.order);
+  }, [search.order]);
+
+  useEffect(() => {
+    if (!photo) {
+      setPhotoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   const loadHistory = async (convId: string, token: string, silent = false) => {
     try {
@@ -92,24 +100,18 @@ function ChatPage() {
   };
 
   useEffect(() => {
-    if (activeConvId && sessionToken) {
-      loadHistory(activeConvId, sessionToken);
-    }
+    if (activeConvId && sessionToken) loadHistory(activeConvId, sessionToken);
   }, [activeConvId, sessionToken]);
 
   useEffect(() => {
     if (!conversation?.topic) return;
-
     // The channel name must match the topic the database sends to (no prefix).
     const channel = supabase.channel(conversation.topic);
     channel
       .on("broadcast", { event: "changed" }, () => {
-        if (activeConvId && sessionToken) {
-          loadHistory(activeConvId, sessionToken, true);
-        }
+        if (activeConvId && sessionToken) loadHistory(activeConvId, sessionToken, true);
       })
       .subscribe();
-
     return () => {
       supabase.removeChannel(channel);
     };
@@ -128,9 +130,10 @@ function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleStartOrder = async (e: React.FormEvent) => {
+  const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (store.bag.length === 0 || !sessionToken) return;
+    if (!sessionToken) return;
+    setStartError("");
     if (!name.trim() || phone.replace(/\D/g, "").length < 6) {
       setTried(true);
       setShake(true);
@@ -138,252 +141,181 @@ function ChatPage() {
       setTimeout(() => setShake(false), 500);
       return;
     }
-
+    setStarting(true);
     try {
-      setSubmittingOrder(true);
-      const itemsPayload = store.bag.map((b) => ({
-        productId: b.product.id,
-        name: b.product.name,
-        quantity: b.quantity,
-        priceNgn: b.product.price_ngn,
-        size: b.size || undefined,
-        colour: b.colour || undefined,
-      }));
-
-      const conv = await createCheckoutOrder({
-        data: {
-          customerName: name,
-          phone,
-          email,
-          sessionToken,
-          items: itemsPayload,
-        },
+      const conv = await startSupportChat({
+        data: { customerName: name.trim(), phone: phone.trim(), orderRef: orderRef.trim() || undefined, sessionToken },
       });
-
-      store.clearBag();
-      setBurst(true);
-      haptic(25);
       localStorage.setItem("annyflora_active_conv", conv.id);
       setActiveConvId(conv.id);
     } catch (err) {
-      console.error(err);
-      alert("Could not start conversation. Please try again.");
+      setStartError(err instanceof Error ? err.message : "Could not start the chat. Please try again.");
     } finally {
-      setSubmittingOrder(false);
+      setStarting(false);
     }
+  };
+
+  const pickPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      setSendError("Please choose a photo or screenshot.");
+      return;
+    }
+    setSendError("");
+    setPhoto(f);
   };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!textInput.trim() || !activeConvId || !sessionToken || sending) return;
-
     const body = textInput.trim();
-    setTextInput("");
-    setGhost(body);
-    setTimeout(() => setGhost(""), 650);
+    if ((!body && !photo) || !activeConvId || !sessionToken || sending) return;
     setSending(true);
-
+    setSendError("");
     try {
-      await sendCustomerMessage({
-        data: {
-          conversationId: activeConvId,
-          sessionToken,
-          body,
-        },
-      });
+      let attachmentPath: string | undefined;
+      if (photo) {
+        const blob = await compressImage(photo);
+        const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        const path = `${activeConvId}/${crypto.randomUUID()}.${ext}`;
+        const up = await supabase.storage.from("chat-attachments").upload(path, blob, { contentType: blob.type || "image/jpeg" });
+        if (up.error) throw new Error("The photo couldn't be uploaded. Please try a smaller one.");
+        attachmentPath = path;
+      }
+      setTextInput("");
+      if (body) {
+        setGhost(body);
+        setTimeout(() => setGhost(""), 650);
+      }
+      setPhoto(null);
+      await sendCustomerMessage({ data: { conversationId: activeConvId, sessionToken, body, attachmentPath } });
       await loadHistory(activeConvId, sessionToken, true);
     } catch (err) {
       console.error(err);
+      setSendError(err instanceof Error ? err.message : "Your message didn't send. Please try again.");
     } finally {
       setSending(false);
     }
   };
 
-  if (activeConvId) {
+  /* ───────── start screen ───────── */
+  if (!activeConvId) {
     return (
-      <section
-        className="mx-auto flex max-w-3xl flex-col px-4 pb-3 pt-3 md:px-8 md:pt-6"
-        style={{ height: viewH ? `${viewH - 128}px` : "calc(100dvh - 128px)" }}
-      >
-        {burst && <GoldBurst onDone={() => setBurst(false)} />}
-        <div className="flex items-center justify-between border-b border-border pb-4">
-          <div>
-            <p className="editorial-label">Direct Concierge</p>
-            <h1 className="font-display text-2xl md:text-3xl">
-              Order Consultation <span className="text-primary">#{conversation?.ref}</span>
-            </h1>
+      <section className="mx-auto max-w-md px-5 pb-24 pt-6 md:pt-12">
+        <MessageCircle className="h-8 w-8 text-primary" />
+        <h1 className="mt-4 text-4xl md:text-5xl">How can we <em className="text-primary">help?</em></h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          Message the team about a payment, a delivery or anything else. If something went wrong with a transaction, you can share a screenshot as proof.
+        </p>
+        <form onSubmit={handleStart} noValidate className={`mt-8 space-y-5 ${shake ? "shake" : ""}`}>
+          <div className="space-y-2">
+            <Label htmlFor="cn">Your name</Label>
+            <Input id="cn" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 bg-background" />
+            {tried && !name.trim() && <p className="text-xs text-destructive">Please tell us your name.</p>}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              localStorage.removeItem("annyflora_active_conv");
-              setActiveConvId(null);
-            }}
-          >
-            New enquiry
-          </Button>
-        </div>
-
-        <div className="my-3 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain rounded-lg border border-border/40 bg-card/20 p-4 md:p-6">
-          {loadingConv && messages.length === 0 ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            </div>
-          ) : (
-            messages.map((m) => {
-              const isCustomer = m.sender === "customer";
-              const isSystem = m.sender === "system";
-
-              if (isSystem) {
-                return (
-                  <p key={m.id} className="text-center text-xs text-muted-foreground/70 italic py-1">
-                    {m.body}
-                  </p>
-                );
-              }
-
-              return (
-                <div
-                  key={m.id}
-                  className={`msg-in flex flex-col ${isCustomer ? "items-end" : "items-start"}`}
-                >
-                  <span className="mb-1 text-[11px] text-muted-foreground">
-                    {isCustomer ? "You" : "House of Annyflora"}
-                  </span>
-                  <div
-                    className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm md:max-w-[75%] ${
-                      isCustomer
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-secondary text-secondary-foreground"
-                    }`}
-                  >
-                    {m.body}
-                  </div>
-                  <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                    {isCustomer && <CheckCheck className="h-3 w-3 text-primary" />}
-                  </div>
-                </div>
-              );
-            })
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        <form onSubmit={handleSend} className="flex gap-2 border-t border-border pt-3">
-          <div className="relative flex-1">
-            <Input
-              value={textInput}
-              onChange={(e) => setTextInput(e.target.value)}
-              placeholder="Type your message to the House..."
-              className="h-12 bg-background"
-              enterKeyHint="send"
-              autoComplete="off"
-            />
-            {ghost && <span className="dissolve" aria-hidden="true">{ghost}</span>}
+          <div className="space-y-2">
+            <Label htmlFor="cp">Phone or WhatsApp number</Label>
+            <Input id="cp" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12 bg-background" />
+            {tried && phone.replace(/\D/g, "").length < 6 && <p className="text-xs text-destructive">Please add a number we can reach.</p>}
           </div>
-          <Button type="submit" size="icon" className="h-12 w-12 shrink-0" disabled={sending || !textInput.trim()}>
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          <div className="space-y-2">
+            <Label htmlFor="co">Order number (if you have one)</Label>
+            <Input id="co" placeholder="HOA-XXXXXXXXXXXX" autoCapitalize="characters" value={orderRef} onChange={(e) => setOrderRef(e.target.value)} className="h-12 bg-background" />
+          </div>
+          {startError && <p className="text-sm text-destructive">{startError}</p>}
+          <Button type="submit" size="lg" disabled={starting} className="h-12 w-full rounded-none text-base">
+            {starting ? <><Loader2 className="animate-spin" /> Starting…</> : "Start chat"}
           </Button>
         </form>
       </section>
     );
   }
 
-  const bagCount = store.bag.reduce((n, x) => n + x.quantity, 0);
-  const bagTotal = store.bag.reduce((n, x) => n + x.product.price_ngn * x.quantity, 0);
-
+  /* ───────── conversation ───────── */
   return (
-    <section className="mx-auto min-h-[75vh] max-w-2xl px-6 py-14">
-      <Link to="/shop" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary mb-6">
-        <ArrowLeft className="h-3 w-3" /> Return to shopping
-      </Link>
+    <section
+      className="mx-auto flex max-w-3xl flex-col px-4 pb-3 pt-3 md:px-8 md:pt-6"
+      style={{ height: viewH ? `${viewH - 128}px` : "calc(100dvh - 128px)" }}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0">
+          <p className="editorial-label">Chat with the House</p>
+          <p className="truncate text-sm text-muted-foreground">{conversation ? `${conversation.customer_name} · #${conversation.ref}` : "Opening…"}</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-xs text-muted-foreground"
+          onClick={() => {
+            localStorage.removeItem("annyflora_active_conv");
+            setActiveConvId(null);
+            setConversation(null);
+            setMessages([]);
+          }}
+        >
+          New chat
+        </Button>
+      </div>
 
-      <p className="editorial-label">A Personal Touch</p>
-      <h1 className="mt-2 text-4xl md:text-5xl font-display">
-        Checkout with <em className="text-primary">the House.</em>
-      </h1>
-      <p className="mt-4 leading-7 text-muted-foreground text-sm">
-        Every luxury order at House of Annyflora concludes in a private direct conversation with the owner.
-        Provide your details below to reserve your pieces and initiate delivery arrangements.
-      </p>
+      <div className="my-3 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain rounded-lg border border-border/40 bg-card/20 p-4 md:p-6">
+        {loadingConv && messages.length === 0 && <Loader2 className="mx-auto mt-10 h-6 w-6 animate-spin text-primary" />}
+        {messages.map((m) => {
+          const mine = m.sender === "customer";
+          return (
+            <div key={m.id} className={`msg-in flex flex-col ${mine ? "items-end" : "items-start"}`}>
+              <div className={`max-w-[85%] whitespace-pre-wrap break-words px-4 py-3 text-sm leading-6 ${mine ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>
+                {m.attachment_path && (
+                  <a href={photoUrl(m.attachment_path)} target="_blank" rel="noreferrer" className="mb-2 block">
+                    <img src={photoUrl(m.attachment_path)} alt="Attached photo" loading="lazy" className="max-h-64 w-full rounded-sm object-cover" />
+                  </a>
+                )}
+                {m.body}
+              </div>
+              <span className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+                {mine ? "You" : "House of Annyflora"} · {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {mine && <CheckCheck className="h-3 w-3 text-primary" />}
+              </span>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
 
-      {bagCount === 0 ? (
-        <div className="mt-12 rounded-xl border border-dashed border-border p-10 text-center">
-          <ShoppingBag className="mx-auto mb-4 h-10 w-10 text-primary" />
-          <h2 className="font-display text-2xl">Your bag is currently empty</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Select your pieces first to begin checkout consultation.</p>
-          <Button asChild className="mt-6">
-            <Link to="/shop">Explore Collection <ArrowRight className="ml-2 h-4 w-4" /></Link>
+      {photoPreview && (
+        <div className="mb-2 flex items-center gap-3 border border-border bg-card p-2">
+          <img src={photoPreview} alt="Photo to send" className="h-14 w-14 object-cover" />
+          <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{photo?.name}</p>
+          <Button type="button" size="icon" variant="ghost" aria-label="Remove photo" onClick={() => setPhoto(null)}>
+            <X />
           </Button>
         </div>
-      ) : (
-        <div className="mt-10 space-y-8">
-          <div className="rounded-xl border border-border bg-card/30 p-5">
-            <h2 className="font-display text-lg mb-3">Order Summary ({bagCount} pieces)</h2>
-            <div className="divide-y divide-border/60 text-sm">
-              {store.bag.map((b) => (
-                <div key={`${b.product.id}-${b.size}-${b.colour}`} className="py-2.5 flex justify-between items-center">
-                  <div>
-                    <span className="font-medium">{b.product.name}</span>
-                    <span className="text-xs text-muted-foreground block">
-                      Qty: {b.quantity} {[b.size, b.colour].filter(Boolean).join(" · ")}
-                    </span>
-                  </div>
-                  <span className="text-primary">{naira(b.product.price_ngn * b.quantity)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 pt-3 border-t border-border flex justify-between font-display text-lg">
-              <span>Estimated Total</span>
-              <span className="text-primary">{naira(bagTotal)}</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleStartOrder} noValidate className={`space-y-4 ${shake ? "shake" : ""}`}>
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">Full Name</label>
-              <Input
-                required
-                placeholder="e.g. Anny Johnson"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="h-12 bg-background"
-                autoComplete="name"
-              />
-              {tried && !name.trim() && <p className="mt-1 text-xs text-destructive">Please tell us your name.</p>}
-            </div>
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">Phone / WhatsApp Number</label>
-              <Input
-                required
-                type="tel"
-                placeholder="e.g. +234 801 234 5678"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="h-12 bg-background"
-                autoComplete="tel"
-              />
-              {tried && phone.replace(/\D/g, "").length < 6 && <p className="mt-1 text-xs text-destructive">Please add a phone or WhatsApp number we can reach.</p>}
-            </div>
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">Email Address (Optional)</label>
-              <Input
-                type="email"
-                placeholder="e.g. anny@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-12 bg-background"
-              />
-            </div>
-
-            <Button type="submit" disabled={submittingOrder} className="w-full h-12 text-base mt-2">
-              {submittingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : "Initiate Checkout Conversation"}
-            </Button>
-          </form>
-        </div>
       )}
+      {sendError && <p className="mb-2 text-xs text-destructive">{sendError}</p>}
+
+      <form onSubmit={handleSend} className="flex gap-2 border-t border-border pt-3">
+        <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+        <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0" aria-label="Attach a photo or screenshot" onClick={() => fileRef.current?.click()}>
+          <Paperclip />
+        </Button>
+        <div className="relative flex-1">
+          <Input
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            placeholder="Type your message…"
+            className="h-12 bg-background"
+            enterKeyHint="send"
+            autoComplete="off"
+          />
+          {ghost && <span className="dissolve" aria-hidden="true">{ghost}</span>}
+        </div>
+        <Button type="submit" size="icon" className="h-12 w-12 shrink-0" disabled={sending || (!textInput.trim() && !photo)} aria-label="Send">
+          {sending ? <Loader2 className="animate-spin" /> : <Send />}
+        </Button>
+      </form>
+      <p className="mt-2 text-center text-[10px] text-muted-foreground">
+        Our team replies here as soon as they can. <Link to="/shop" className="text-primary">Back to the shop</Link>
+      </p>
     </section>
   );
 }
