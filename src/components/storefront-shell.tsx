@@ -281,7 +281,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
           <SheetTitle className="font-display text-3xl">
             Your bag <span className="text-primary">({count})</span>
           </SheetTitle>
-          <SheetDescription>Adjust quantities or proceed to order consultation.</SheetDescription>
+          <SheetDescription>Adjust quantities, then check out securely with Paystack.</SheetDescription>
 
           <div className="flex-1 overflow-y-auto">
             {store.bag.length === 0 ? (
@@ -325,8 +325,8 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
                 <span key={subtotal} className="pop text-primary">{naira(subtotal)}</span>
               </div>
               <Button asChild className="h-12 w-full text-base" onClick={() => store.setBagOpen(false)}>
-                <Link to="/chat">
-                  Proceed to Checkout Chat <ArrowRight className="ml-2" />
+                <Link to="/checkout">
+                  Checkout <ArrowRight className="ml-2" />
                 </Link>
               </Button>
             </div>
